@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>森林 2048 · Forest 2048</title>
+<style>
+:root{--ink:#f5e8bd;--muted:#b6a978;--gold:#f4c95d;--wood:#8c713e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#101d19;color:var(--ink);font-family:Georgia,"Times New Roman","Noto Serif SC",serif;touch-action:none}
+body{background:radial-gradient(circle at 50% -5%,#526949 0,#294332 28%,#121f1b 72%);overflow-x:hidden}
+.leaf{position:fixed;inset:0;opacity:.22;pointer-events:none;background-image:radial-gradient(ellipse at 15% 12%,transparent 0 16%,#9d9856 16.5% 17.5%,transparent 18%),radial-gradient(ellipse at 94% 18%,transparent 0 14%,#8b8c50 14.5% 15.5%,transparent 16%),radial-gradient(ellipse at 7% 90%,transparent 0 18%,#71834f 18.5% 19.5%,transparent 20%)}
+.wrap{width:min(600px,100%);margin:auto;padding:calc(17px + env(safe-area-inset-top)) 14px calc(25px + env(safe-area-inset-bottom))}
+.mast{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #92753d;padding-bottom:13px}
+.eyebrow{font:10px monospace;letter-spacing:.2em;color:var(--gold);margin-bottom:6px}
+.logo{font-size:clamp(34px,10vw,53px);line-height:.86;letter-spacing:-.08em;margin:0;color:#f1d88a;text-shadow:3px 3px 0 #382f22}
+.sub{color:#bbad7a;font-size:12px;letter-spacing:.16em;margin-top:8px}
+.scores{display:flex;gap:7px}
+.score{min-width:74px;text-align:center;background:#182d21;border:1px solid #80673c;padding:6px 7px}
+.score span{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em}
+.score b{display:block;color:#ffe498;font:18px monospace;margin-top:3px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0 12px}
+.intro p{margin:0;color:#c6bb8c;font-size:13px;line-height:1.5}
+.btn{font:inherit;font-size:12px;color:#f8e7b1;background:#8a6635;border:1px solid #a9894c;border-radius:3px;padding:9px 14px;box-shadow:0 2px 0 #1a2a21;cursor:pointer}
+.frame{position:relative;padding:12px;border:2px solid var(--wood);border-radius:7px;background:#182a21;box-shadow:0 6px 0 #0a1511,0 16px 36px #07110c,inset 0 0 0 2px #3c4e32}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(90vw,460px);aspect-ratio:1;margin:auto;background:#13251c;padding:10px;border:1px solid #80673c;border-radius:5px}
+.cell{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:5px;background:#1c3628;border:1px solid rgba(169,137,76,0.3);font-family:monospace;font-weight:700;transition:transform .12s ease,background .15s ease;user-select:none}
+.cell .num{font-size:clamp(18px,5vw,28px);line-height:1}
+.cell .tag{font-size:10px;opacity:.75;margin-top:4px;font-family:Georgia,serif}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:min(300px,86vw);margin:15px auto 0}
+.controls button{font:20px Georgia;color:#f8e7b1;background:#294b34;border:1px solid #a9894c;border-radius:4px;padding:8px 0;box-shadow:0 3px 0 #121e17;cursor:pointer}
+.controls .empty{visibility:hidden}
+.tip{text-align:center;color:#887e59;border-top:1px solid #765e38;margin-top:14px;padding-top:12px;font-size:11px;letter-spacing:.05em}
+</style>
+</head>
+<body>
+<div class="leaf"></div>
+<main class="wrap">
+  <header class="mast">
+    <div>
+      <div class="eyebrow">THE OLD FOREST · CHAPTER II</div>
+      <h1 class="logo">森林 2048</h1>
+      <div class="sub">FOREST 2048</div>
+    </div>
+    <div class="scores">
+      <div class="score"><span>得分</span><b id="score">0</b></div>
+      <div class="score"><span>最高</span><b id="best">0</b></div>
+    </div>
+  </header>
+  <section class="intro">
+    <p>滑动林间年轮方块，<br>让相同数字相遇并合成为参天古木。</p>
+    <button class="btn" id="newBtn">新游戏</button>
+  </section>
+  <section class="frame">
+    <div class="board" id="board"></div>
+  </section>
+  <nav class="controls">
+    <button class="empty">·</button><button data-dir="up">▲</button><button class="empty">·</button>
+    <button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button>
+  </nav>
+  <div class="tip">使用键盘方向键、屏幕按钮或在棋盘上滑动合成</div>
+</main>
+<script>
+(()=>{
+  const boardEl = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const NAMES = {2:'嫩芽',4:'松果',8:'蘑菇',16:'蕨叶',32:'青苔',64:'灌木',128:'白桦',256:'红杉',512:'古樟',1024:'灵木',2048:'森之冠'};
+  const COLORS = {
+    2:'#254735',4:'#2d573f',8:'#3c6844',16:'#4e7745',32:'#658544',
+    64:'#7e8b42',128:'#98893f',256:'#b0853b',512:'#c47f35',1024:'#d49b35',2048:'#e5b83b'
+  };
+  let grid = Array(16).fill(0);
+  let score = 0;
+  let best = +(localStorage.getItem('forest2048Best') || 0);
+  bestEl.textContent = best;
+
+  function spawn() {
+    const empty = grid.map((v, i) => v === 0 ? i : -1).filter(i => i >= 0);
+    if (!empty.length) return;
+    const idx = empty[Math.floor(Math.random() * empty.length)];
+    grid[idx] = Math.random() < 0.88 ? 2 : 4;
+  }
+
+  function render() {
+    boardEl.innerHTML = '';
+    grid.forEach(v => {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      if (v > 0) {
+        d.style.background = COLORS[v] || '#e5b83b';
+        d.style.borderColor = '#d5ad51';
+        d.innerHTML = `<span class="num">${v}</span><span class="tag">${NAMES[v] || '古树'}</span>`;
+      }
+      boardEl.appendChild(d);
+    });
+    scoreEl.textContent = score;
+    if (score > best) {
+      best = score;
+      bestEl.textContent = best;
+      localStorage.setItem('forest2048Best', best);
+    }
+  }
+
+  function slideLine(row) {
+    let arr = row.filter(v => v !== 0);
+    for (let i = 0; i < arr.length - 1; i++) {
+      if (arr[i] === arr[i + 1]) {
+        arr[i] *= 2;
+        score += arr[i];
+        arr[i + 1] = 0;
+      }
+    }
+    arr = arr.filter(v => v !== 0);
+    while (arr.length < 4) arr.push(0);
+    return arr;
+  }
+
+  function move(dir) {
+    const prev = grid.join(',');
+    for (let i = 0; i < 4; i++) {
+      let indices = [];
+      for (let j = 0; j < 4; j++) {
+        if (dir === 'left') indices.push(i * 4 + j);
+        if (dir === 'right') indices.push(i * 4 + (3 - j));
+        if (dir === 'up') indices.push(j * 4 + i);
+        if (dir === 'down') indices.push((3 - j) * 4 + i);
+      }
+      const slid = slideLine(indices.map(idx => grid[idx]));
+      indices.forEach((idx, k) => { grid[idx] = slid[k]; });
+    }
+    if (grid.join(',') !== prev) {
+      spawn();
+      render();
+    }
+  }
+
+  function init() {
+    grid = Array(16).fill(0);
+    score = 0;
+    spawn();
+    spawn();
+    render();
+  }
+
+  document.getElementById('newBtn').onclick = init;
+  document.querySelectorAll('[data-dir]').forEach(btn => {
+    btn.onclick = () => move(btn.dataset.dir);
+  });
+  window.addEventListener('keydown', e => {
+    const map = {ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
+    if (map[e.key]) { e.preventDefault(); move(map[e.key]); }
+  });
+
+  let sx = 0, sy = 0;
+  boardEl.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
+  boardEl.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 'right' : 'left');
+    else move(dy > 0 ? 'down' : 'up');
+  }, {passive:true});
+
+  init();
+})();
+</script>
+</body>
+</html>

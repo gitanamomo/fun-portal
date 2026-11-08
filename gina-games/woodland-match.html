@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>森林消消乐 · Woodland Match</title>
+<style>
+:root{--ink:#f5e8bd;--muted:#b6a978;--gold:#f4c95d;--wood:#8c713e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#101d19;color:var(--ink);font-family:Georgia,"Times New Roman","Noto Serif SC",serif;touch-action:manipulation}
+body{background:radial-gradient(circle at 50% -5%,#526949 0,#294332 28%,#121f1b 72%);overflow-x:hidden}
+.leaf{position:fixed;inset:0;opacity:.22;pointer-events:none;background-image:radial-gradient(ellipse at 15% 12%,transparent 0 16%,#9d9856 16.5% 17.5%,transparent 18%),radial-gradient(ellipse at 94% 18%,transparent 0 14%,#8b8c50 14.5% 15.5%,transparent 16%),radial-gradient(ellipse at 7% 90%,transparent 0 18%,#71834f 18.5% 19.5%,transparent 20%)}
+.wrap{width:min(600px,100%);margin:auto;padding:calc(17px + env(safe-area-inset-top)) 14px calc(25px + env(safe-area-inset-bottom))}
+.mast{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #92753d;padding-bottom:13px}
+.eyebrow{font:10px monospace;letter-spacing:.2em;color:var(--gold);margin-bottom:6px}
+.logo{font-size:clamp(34px,10vw,53px);line-height:.86;letter-spacing:-.08em;margin:0;color:#f1d88a;text-shadow:3px 3px 0 #382f22}
+.sub{color:#bbad7a;font-size:12px;letter-spacing:.16em;margin-top:8px}
+.scores{display:flex;gap:7px}
+.score{min-width:74px;text-align:center;background:#182d21;border:1px solid #80673c;padding:6px 7px}
+.score span{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em}
+.score b{display:block;color:#ffe498;font:18px monospace;margin-top:3px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0 12px}
+.intro p{margin:0;color:#c6bb8c;font-size:13px;line-height:1.5}
+.btn{font:inherit;font-size:12px;color:#fff0bc;background:#8a6635;border:1px solid #a9894c;border-radius:3px;padding:9px 14px;box-shadow:0 2px 0 #1a2a21;cursor:pointer}
+.frame{position:relative;padding:10px;border:2px solid var(--wood);border-radius:7px;background:#182a21;box-shadow:0 6px 0 #0a1511,0 16px 36px #07110c,inset 0 0 0 2px #3c4e32}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;width:min(90vw,460px);aspect-ratio:1;margin:auto;background:#13251c;padding:8px;border:1px solid #80673c;border-radius:5px}
+.tile{display:flex;align-items:center;justify-content:center;font-size:clamp(20px,5.5vw,30px);background:#203c2c;border:1px solid rgba(169,137,76,0.35);border-radius:6px;cursor:pointer;user-select:none;transition:transform .14s ease,border-color .14s ease,background .14s ease}
+.tile.selected{background:#476b3f;border-color:#f4c95d;transform:scale(1.06)}
+.hud{display:flex;justify-content:space-between;color:#ad9e6f;font-size:12px;padding:13px 3px 0}
+.hud b{color:#eed38a}
+.tip{text-align:center;color:#887e59;border-top:1px solid #765e38;margin-top:14px;padding-top:12px;font-size:11px;letter-spacing:.05em}
+</style>
+</head>
+<body>
+<div class="leaf"></div>
+<main class="wrap">
+  <header class="mast">
+    <div>
+      <div class="eyebrow">THE OLD FOREST · CHAPTER III</div>
+      <h1 class="logo">消消乐</h1>
+      <div class="sub">WOODLAND MATCH</div>
+    </div>
+    <div class="scores">
+      <div class="score"><span>得分</span><b id="score">0</b></div>
+      <div class="score"><span>最高</span><b id="best">0</b></div>
+    </div>
+  </header>
+  <section class="intro">
+    <p>交换相邻的森林小物，<br>达成三连消除，收集林间连锁高分。</p>
+    <button class="btn" id="resetBtn">重排森林</button>
+  </section>
+  <section class="frame">
+    <div class="grid" id="grid"></div>
+  </section>
+  <div class="hud">
+    <span>连击 <b id="combo">x1</b></span>
+    <span>提示 <b id="msg">点击两个相邻图案交换</b></span>
+  </div>
+  <div class="tip">支持手机触屏与鼠标点击交换相邻格</div>
+</main>
+<script>
+(()=>{
+  const N = 6;
+  const ITEMS = ['🍄','🌰','🍃','🌼','🍓','🦋'];
+  const gridEl = document.getElementById('grid');
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const comboEl = document.getElementById('combo');
+  const msgEl = document.getElementById('msg');
+
+  let board = [];
+  let selected = -1;
+  let score = 0;
+  let best = +(localStorage.getItem('woodlandMatchBest') || 0);
+  bestEl.textContent = best;
+
+  function randomItem() {
+    return ITEMS[Math.floor(Math.random() * ITEMS.length)];
+  }
+
+  function initBoard() {
+    board = Array.from({length: N * N}, randomItem);
+    resolveMatches(false);
+    score = 0;
+    selected = -1;
+    render();
+  }
+
+  function findMatches() {
+    const matched = new Set();
+    for (let r = 0; r < N; r++) {
+      for (let c = 0; c < N - 2; c++) {
+        const i = r * N + c;
+        if (board[i] && board[i] === board[i+1] && board[i] === board[i+2]) {
+          matched.add(i); matched.add(i+1); matched.add(i+2);
+        }
+      }
+    }
+    for (let c = 0; c < N; c++) {
+      for (let r = 0; r < N - 2; r++) {
+        const i = r * N + c;
+        if (board[i] && board[i] === board[i+N] && board[i] === board[i+2*N]) {
+          matched.add(i); matched.add(i+N); matched.add(i+2*N);
+        }
+      }
+    }
+    return matched;
+  }
+
+  function resolveMatches(addScore = true) {
+    let chain = 0;
+    while (true) {
+      const m = findMatches();
+      if (m.size === 0) break;
+      chain++;
+      if (addScore) {
+        score += m.size * 30 * chain;
+        comboEl.textContent = `x${chain}`;
+        msgEl.textContent = chain > 1 ? `太棒了！触发 ${chain} 重森林连锁！` : `消除了 ${m.size} 个林间小物`;
+      }
+      m.forEach(idx => { board[idx] = null; });
+      for (let c = 0; c < N; c++) {
+        let col = [];
+        for (let r = N - 1; r >= 0; r--) {
+          if (board[r * N + c] !== null) col.push(board[r * N + c]);
+        }
+        while (col.length < N) col.push(randomItem());
+        for (let r = N - 1, k = 0; r >= 0; r--, k++) {
+          board[r * N + c] = col[k];
+        }
+      }
+    }
+    if (addScore && score > best) {
+      best = score;
+      bestEl.textContent = best;
+      localStorage.setItem('woodlandMatchBest', best);
+    }
+    return chain > 0;
+  }
+
+  function areAdjacent(a, b) {
+    const ra = Math.floor(a / N), ca = a % N;
+    const rb = Math.floor(b / N), cb = b % N;
+    return Math.abs(ra - rb) + Math.abs(ca - cb) === 1;
+  }
+
+  function onTileClick(idx) {
+    if (selected === -1) {
+      selected = idx;
+      render();
+      return;
+    }
+    if (selected === idx) {
+      selected = -1;
+      render();
+      return;
+    }
+    if (!areAdjacent(selected, idx)) {
+      selected = idx;
+      render();
+      return;
+    }
+    const a = selected, b = idx;
+    selected = -1;
+    [board[a], board[b]] = [board[b], board[a]];
+    if (!resolveMatches(true)) {
+      [board[a], board[b]] = [board[b], board[a]];
+      msgEl.textContent = '此次交换无法形成三连消除';
+    }
+    render();
+  }
+
+  function render() {
+    gridEl.innerHTML = '';
+    board.forEach((val, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'tile' + (selected === idx ? ' selected' : '');
+      btn.textContent = val;
+      btn.onclick = () => onTileClick(idx);
+      gridEl.appendChild(btn);
+    });
+    scoreEl.textContent = score;
+  }
+
+  document.getElementById('resetBtn').onclick = initBoard;
+  initBoard();
+})();
+</script>
+</body>
+</html>

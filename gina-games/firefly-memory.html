@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>萤火虫记忆 · Firefly Memory</title>
+<style>
+:root{--ink:#f5e8bd;--muted:#b6a978;--gold:#f4c95d;--wood:#8c713e}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#101d19;color:var(--ink);font-family:Georgia,"Times New Roman","Noto Serif SC",serif;touch-action:manipulation}
+body{background:radial-gradient(circle at 50% -5%,#526949 0,#294332 28%,#121f1b 72%);overflow-x:hidden}
+.leaf{position:fixed;inset:0;opacity:.22;pointer-events:none;background-image:radial-gradient(ellipse at 15% 12%,transparent 0 16%,#9d9856 16.5% 17.5%,transparent 18%),radial-gradient(ellipse at 94% 18%,transparent 0 14%,#8b8c50 14.5% 15.5%,transparent 16%),radial-gradient(ellipse at 7% 90%,transparent 0 18%,#71834f 18.5% 19.5%,transparent 20%)}
+.wrap{width:min(600px,100%);margin:auto;padding:calc(17px + env(safe-area-inset-top)) 14px calc(25px + env(safe-area-inset-bottom))}
+.mast{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #92753d;padding-bottom:13px}
+.eyebrow{font:10px monospace;letter-spacing:.2em;color:var(--gold);margin-bottom:6px}
+.logo{font-size:clamp(34px,10vw,53px);line-height:.86;letter-spacing:-.08em;margin:0;color:#f1d88a;text-shadow:3px 3px 0 #382f22}
+.sub{color:#bbad7a;font-size:12px;letter-spacing:.16em;margin-top:8px}
+.scores{display:flex;gap:7px}
+.score{min-width:70px;text-align:center;background:#182d21;border:1px solid #80673c;padding:6px 7px}
+.score span{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em}
+.score b{display:block;color:#ffe498;font:18px monospace;margin-top:3px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 0 12px}
+.intro p{margin:0;color:#c6bb8c;font-size:13px;line-height:1.5}
+.btn-group{display:flex;gap:8px}
+.btn{font:inherit;font-size:12px;color:#f8e7b1;background:#36563b;border:1px solid #a9894c;border-radius:3px;padding:9px 12px;box-shadow:0 2px 0 #1a2a21;cursor:pointer;white-space:nowrap}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.gold{background:#8a6635;color:#fff0bc}
+.frame{position:relative;padding:10px;border:2px solid var(--wood);border-radius:7px;background:#182a21;box-shadow:0 6px 0 #0a1511,0 16px 36px #07110c,inset 0 0 0 2px #3c4e32}
+.canvas-wrap{position:relative;width:min(92vw,520px);aspect-ratio:1;background:#13281e;border:1px solid #a2844b;overflow:hidden;margin:auto}
+canvas{display:block;width:100%;height:100%;cursor:pointer}
+.hud{display:flex;justify-content:space-between;color:#ad9e6f;font-size:12px;padding:13px 3px 0}
+.hud b{color:#eed38a}
+.tip{text-align:center;color:#887e59;border-top:1px solid #765e38;margin-top:14px;padding-top:12px;font-size:11px;letter-spacing:.05em}
+</style>
+</head>
+<body>
+<div class="leaf"></div>
+<main class="wrap">
+  <header class="mast">
+    <div>
+      <div class="eyebrow">THE OLD FOREST · CHAPTER I</div>
+      <h1 class="logo">萤火虫</h1>
+      <div class="sub">FIREFLY MEMORY</div>
+    </div>
+    <div class="scores">
+      <div class="score"><span>层数</span><b id="level">1</b></div>
+      <div class="score"><span>最高</span><b id="best">1</b></div>
+    </div>
+  </header>
+  <section class="intro">
+    <p>记住夜林里萤火虫亮起的顺序，<br>依次轻触光点，逐层深入幽林。</p>
+    <div class="btn-group">
+      <button class="btn" id="soundBtn">音效: 开</button>
+      <button class="btn gold" id="startBtn">重新开始</button>
+    </div>
+  </section>
+  <section class="frame">
+    <div class="canvas-wrap"><canvas id="game"></canvas></div>
+  </section>
+  <div class="hud">
+    <span>状态 <b id="statusText">准备就绪</b></span>
+    <span>生命 <b id="livesText">♥♥♥</b></span>
+    <span>进度 <b id="stepText">0 / 1</b></span>
+  </div>
+  <div class="tip">点击画面中的萤火虫光点 · 支持触屏与鼠标点击</div>
+</main>
+<script>
+(()=>{
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const levelEl = document.getElementById('level');
+  const bestEl = document.getElementById('best');
+  const statusEl = document.getElementById('statusText');
+  const livesEl = document.getElementById('livesText');
+  const stepEl = document.getElementById('stepText');
+  const soundBtn = document.getElementById('soundBtn');
+  const startBtn = document.getElementById('startBtn');
+
+  let dpr = 1;
+  let best = +(localStorage.getItem('fireflyBest') || 1);
+  bestEl.textContent = best;
+  let soundOn = true;
+  let audioCtx = null;
+
+  const NODES = [
+    { x: 0.25, y: 0.26, freq: 392.0 },
+    { x: 0.74, y: 0.24, freq: 440.0 },
+    { x: 0.50, y: 0.45, freq: 523.25 },
+    { x: 0.22, y: 0.62, freq: 587.33 },
+    { x: 0.78, y: 0.60, freq: 659.25 },
+    { x: 0.36, y: 0.80, freq: 783.99 },
+    { x: 0.66, y: 0.80, freq: 880.0 }
+  ];
+
+  let state = 'idle'; // idle | show | input | over
+  let seq = [];
+  let userIdx = 0;
+  let lives = 3;
+  let activeNode = -1;
+  let ripples = [];
+  let stars = Array.from({length: 36}, () => ({
+    x: Math.random(),
+    y: Math.random() * 0.75,
+    s: Math.random() * 1.6 + 0.6,
+    p: Math.random() * 6.28
+  }));
+
+  function playTone(freq, dur = 0.24, type = 'sine') {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = canvas.clientWidth * dpr;
+    canvas.height = canvas.clientHeight * dpr;
+  }
+  window.addEventListener('resize', resize);
+
+  function updateHud() {
+    levelEl.textContent = Math.max(1, seq.length);
+    best = Math.max(best, seq.length);
+    bestEl.textContent = best;
+    localStorage.setItem('fireflyBest', best);
+    livesEl.textContent = '♥'.repeat(Math.max(0, lives)) || '—';
+    stepEl.textContent = `${userIdx} / ${seq.length}`;
+  }
+
+  function startNewGame() {
+    seq = [];
+    lives = 3;
+    userIdx = 0;
+    nextRound();
+  }
+
+  function nextRound() {
+    userIdx = 0;
+    seq.push(Math.floor(Math.random() * NODES.length));
+    updateHud();
+    playSequence();
+  }
+
+  function playSequence() {
+    state = 'show';
+    statusEl.textContent = '观察萤火虫闪光...';
+    let i = 0;
+    const interval = setInterval(() => {
+      if (i >= seq.length) {
+        clearInterval(interval);
+        activeNode = -1;
+        state = 'input';
+        statusEl.textContent = '请按顺序轻触萤火虫';
+        return;
+      }
+      const idx = seq[i];
+      activeNode = idx;
+      ripples.push({ x: NODES[idx].x, y: NODES[idx].y, r: 10, a: 1, color: '#f4c95d' });
+      playTone(NODES[idx].freq, 0.28);
+      setTimeout(() => { activeNode = -1; }, 380);
+      i++;
+    }, 620);
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+
+    if (state === 'over') {
+      startNewGame();
+      return;
+    }
+    if (state !== 'input') return;
+
+    let hit = -1;
+    let minDist = 0.11;
+    NODES.forEach((n, idx) => {
+      const d = Math.hypot(nx - n.x, ny - n.y);
+      if (d < minDist) {
+        minDist = d;
+        hit = idx;
+      }
+    });
+
+    if (hit === -1) return;
+
+    activeNode = hit;
+    setTimeout(() => { if (activeNode === hit) activeNode = -1; }, 240);
+
+    if (hit === seq[userIdx]) {
+      playTone(NODES[hit].freq, 0.22);
+      ripples.push({ x: NODES[hit].x, y: NODES[hit].y, r: 8, a: 1, color: '#bdfc76' });
+      userIdx++;
+      updateHud();
+      if (userIdx >= seq.length) {
+        state = 'show';
+        statusEl.textContent = '记忆正确！深入下一层...';
+        setTimeout(nextRound, 700);
+      }
+    } else {
+      lives--;
+      playTone(180, 0.35, 'triangle');
+      ripples.push({ x: NODES[hit].x, y: NODES[hit].y, r: 8, a: 1, color: '#fb7185' });
+      updateHud();
+      if (lives <= 0) {
+        state = 'over';
+        statusEl.textContent = '迷失在夜林 · 点击画布重来';
+      } else {
+        state = 'show';
+        userIdx = 0;
+        updateHud();
+        statusEl.textContent = '顺序有误，重新演示当前层...';
+        setTimeout(playSequence, 850);
+      }
+    }
+  });
+
+  soundBtn.onclick = () => {
+    soundOn = !soundOn;
+    soundBtn.textContent = `音效: ${soundOn ? '开' : '关'}`;
+  };
+  startBtn.onclick = startNewGame;
+
+  function draw(t) {
+    const w = canvas.width / dpr;
+    const h = canvas.height / dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#0f231c');
+    bg.addColorStop(0.65, '#193529');
+    bg.addColorStop(1, '#0c1914');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    stars.forEach(st => {
+      const alpha = 0.25 + 0.35 * Math.sin(t * 0.002 + st.p);
+      ctx.fillStyle = `rgba(245,232,189,${alpha})`;
+      ctx.beginPath();
+      ctx.arc(st.x * w, st.y * h, st.s, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    NODES.forEach((n, idx) => {
+      const cx = n.x * w + Math.sin(t * 0.0018 + idx) * 4;
+      const cy = n.y * h + Math.cos(t * 0.0021 + idx) * 4;
+      const isLit = activeNode === idx;
+      const rad = isLit ? w * 0.068 : w * 0.044;
+
+      const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, rad * 2.4);
+      glow.addColorStop(0, isLit ? 'rgba(255,235,130,0.92)' : 'rgba(215,195,105,0.38)');
+      glow.addColorStop(1, 'transparent');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad * 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = isLit ? '#fff6bd' : '#e8cb72';
+      ctx.strokeStyle = '#8c713e';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad * 0.55, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#233b2c';
+      ctx.font = 'bold 12px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(idx + 1, cx, cy);
+    });
+
+    ripples.forEach(rp => {
+      rp.r += 1.8;
+      rp.a -= 0.032;
+      if (rp.a > 0) {
+        ctx.strokeStyle = rp.color;
+        ctx.globalAlpha = Math.max(0, rp.a);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(rp.x * w, rp.y * h, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    });
+    ripples = ripples.filter(r => r.a > 0);
+
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  startNewGame();
+  requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
