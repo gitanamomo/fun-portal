@@ -2,8 +2,8 @@
 const $=s=>document.querySelector(s);
 const categories={
  all:['全部','sparkles'],game:['免费游戏','video_game'],movie:['影视','popcorn'],music:['音乐','headphone'],
- book:['阅读','books'],explore:['趣味探索','rainbow'],russia:['俄语专区','castle'],github:['开源','octopus'],
- gina:['Gina 自制','strawberry'],favorite:['我的收藏','growing_heart'],local:['站内直玩','joystick']
+ book:['阅读','books'],explore:['趣味探索','rainbow'],
+ gina:['Gina 自制','strawberry'],favorite:['我的收藏','growing_heart']
 };
 const paths={
  all:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
@@ -31,7 +31,7 @@ theme(Object.hasOwn(themes,read('fun_fresh_theme'))?read('fun_fresh_theme'):'min
 const grid=$('#grid'),popup=$('#popup'),panel=$('#panel'),input=$('form input'),rail=$('#categories');
 const base=window.ENTERTAINMENT_DATA;
 const local=base.flatMap(t=>(t.links||[]).filter(l=>l[1].startsWith('gina-games/')).map(([label,url],i)=>({
- id:t.id+'-'+i,title:label==='站内版'?t.title:label,desc:t.desc,kind:'站内直玩',url,icon:label==='站内版'?'cityscape':['honeybee','candy','lady_beetle','snake'][i],cats:['local'],source:t.source
+ id:t.id+'-'+i,title:label==='站内版'?t.title:label,desc:t.desc,kind:'站内小游戏',url,icon:label==='站内版'?'cityscape':['honeybee','candy','lady_beetle','snake'][i],cats:['game'],source:t.source
 })));
 
 const custom=array('fun_custom_sites').filter(t=>t&&/^https?:\/\//i.test(t.url)).map((t,i)=>({
@@ -78,12 +78,8 @@ function card(t){
 }
 function render(){
  const q=input.value.trim().toLowerCase();
- shown=all.filter(t=>{
-  if(active==='favorite')return fav.has(t.id);
-  if(active==='local')return t.cats.includes('local');
-  if(t.cats.includes('local'))return !!q&&['all','game','gina'].includes(active);
-  return active==='all'||(active==='github'?!!t.source:t.cats.includes(active));
- }).filter(t=>!q||[t.title,t.desc,t.kind,t.id,...(t.links||[]).map(l=>l[0]),...t.cats.map(k=>categories[k]?.[0])].join(' ').toLowerCase().includes(q));
+ shown=all.filter(t=>active==='favorite'?fav.has(t.id):active==='all'||t.cats.includes(active))
+  .filter(t=>!q||[t.title,t.desc,t.kind,t.id,...(t.links||[]).map(l=>l[0]),...t.cats.map(k=>categories[k]?.[0])].join(' ').toLowerCase().includes(q));
  document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===active||(b.closest('nav')&&b.dataset.go==='all'&&!['gina','favorite'].includes(active))?'true':'false'));
  $('.row h2').innerHTML=pic(q?'star':active==='all'?'carousel_horse':categories[active][1])+(q?'搜索结果':active==='all'?'乐园精选':categories[active][0]);
  $('#count').textContent=shown.length+' 项';
@@ -97,14 +93,14 @@ function modal(title,content){
  if(!popup.open)popup.showModal();
 }
 function hub(){
- modal('FreshJoy 娱乐合集','<p>选一张游乐票，直接去你想逛的地方。</p><div class="links">'+['game','local','movie','music','book','explore','russia','github'].map(catButton).join('')+'</div><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/gitanamomo/fun-portal">查看本站源码 ↗</a></p>');
+ modal('FreshJoy 娱乐合集','<p>选一张游乐票，直接去你想逛的地方。</p><div class="links">'+['game','movie','music','book','explore'].map(catButton).join('')+'</div><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/gitanamomo/fun-portal">查看本站源码 ↗</a></p>');
 }
 function translate(url,lang){return 'https://translate.google.com/translate?sl=auto&tl='+lang+'&u='+encodeURIComponent(url)}
 function detail(t){
  if(t.id==='freshjoy')return hub();
  let links=[['打开项目 ↗',t.url],...(t.links||[])];
  if(t.source)links.push(['项目源码',t.source]);
- if(t.cats.includes('russia'))links.push(['中文翻译',translate(t.url,'zh-CN')],['英文翻译',translate(t.url,'en')]);
+ if(t.translate)links.push(['中文翻译',translate(t.url,'zh-CN')],['英文翻译',translate(t.url,'en')]);
  modal(t.title,'<p>'+escapeText(t.desc)+'</p><div class="links">'+links.map(([name,url],i)=>`<a class="${i?'':'primary'}" target="_blank" rel="noopener noreferrer" href="${escapeText(url)}">${networkBadge({url})}${name}</a>`).join('')+'</div>');
 }
 function bounce(el,fn){
