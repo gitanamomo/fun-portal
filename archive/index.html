@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="mint">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FreshJoy 娱乐">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="theme-color" content="#f0f9f6">
+  <title>FreshJoy Hub | 我的私人清爽娱乐空间</title>
+  <meta name="description" content="免注册、全免费、高品质全球娱乐神站聚合，涵盖 8 款 Gina 原创作品、影视、音乐、小说、游戏、俄系宝藏与 GitHub 殿堂级开源。">
+
+  <!-- OpenGraph & Social Share Meta Tags -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://gitanamomo.github.io/fun-portal/">
+  <meta property="og:title" content="FreshJoy Hub | 我的私人清爽娱乐空间">
+  <meta property="og:description" content="👑 Gina 原创自制专题 · 全球免注册影音小说游戏 · 俄系神站中文直达 · GitHub 开源精选">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Vector SVG Favicon & Apple Touch Icon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%2310b981%22/><text x=%2250%22 y=%2268%22 font-size=%2258%22 text-anchor=%22middle%22>🌿</text></svg>">
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css?v=20261108">
+</head>
+<body>
+
+  <!-- 清爽矢量几何与云朵背景装饰 SVG -->
+  <svg class="bg-vector-decor" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+    <circle cx="1280" cy="140" r="220" fill="url(#grad1)" opacity="0.35"/>
+    <circle cx="140" cy="720" r="260" fill="url(#grad2)" opacity="0.3"/>
+    <path d="M0 680C320 610 580 790 920 710C1180 650 1320 540 1440 580V900H0V680Z" fill="url(#grad1)" opacity="0.12"/>
+    <defs>
+      <radialGradient id="grad1" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1280 140) rotate(90) scale(220)">
+        <stop stop-color="#10B981"/>
+        <stop offset="1" stop-color="#0EA5E9" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="grad2" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(140 720) rotate(90) scale(260)">
+        <stop stop-color="#38BDF8"/>
+        <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+  </svg>
+
+  <div class="app-container">
+    <!-- 顶部导航与视觉看板 -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand-section">
+          <!-- 萌趣矢量吉祥物 SVG (小星球耳机猫) -->
+          <div class="mascot-avatar" id="mascotAvatar" role="button" tabindex="0" aria-label="切换主题配色" title="点我随机切换清爽主题色！">
+            <svg class="mascot-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 34C12 21.8497 20.9543 12 32 12C43.0457 12 52 21.8497 52 34" stroke="currentColor" stroke-width="4" stroke-linecap="round" style="color: var(--accent-primary)"/>
+              <path d="M16 24L14 13L25 19Z" fill="currentColor" style="color: var(--accent-primary)"/>
+              <path d="M48 24L50 13L39 19Z" fill="currentColor" style="color: var(--accent-primary)"/>
+              <rect x="14" y="20" width="36" height="30" rx="15" fill="currentColor" style="color: var(--accent-primary)" opacity="0.16"/>
+              <rect x="14" y="20" width="36" height="30" rx="15" stroke="currentColor" stroke-width="2.8" style="color: var(--accent-primary)"/>
+              <circle cx="25" cy="33" r="2.6" fill="currentColor" style="color: var(--text-main)"/>
+              <circle cx="39" cy="33" r="2.6" fill="currentColor" style="color: var(--text-main)"/>
+              <path d="M28 39C29.5 41 34.5 41 36 39" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="color: var(--text-main)"/>
+              <ellipse cx="21" cy="36.5" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.7"/>
+              <ellipse cx="43" cy="36.5" rx="2.5" ry="1.5" fill="#FB7185" opacity="0.7"/>
+              <rect x="8" y="29" width="6" height="12" rx="3" fill="currentColor" style="color: var(--accent-secondary)"/>
+              <rect x="50" y="29" width="6" height="12" rx="3" fill="currentColor" style="color: var(--accent-secondary)"/>
+            </svg>
+          </div>
+          <div class="title-group">
+            <h1>
+              FreshJoy 娱乐空间
+              <span class="title-badge">🌿 零门槛 · 纯净高清</span>
+            </h1>
+            <p>👑 Gina 原创自制专题 · 全球免注册影音小说游戏 · 俄系神站中文直达 · GitHub 开源精选</p>
+          </div>
+        </div>
+
+        <!-- 顶部右侧快捷操作栏 -->
+        <div class="header-actions">
+          <!-- 内置 Lofi 音乐播放条 -->
+          <div class="lofi-bar" title="内置 Lofi 氛围轻音乐电台">
+            <button class="radio-play-btn" id="radioPlayBtn" aria-label="Play Lofi Radio">▶</button>
+            <div class="radio-info">
+              <span class="radio-name">🎵 Lofi 轻音电台</span>
+              <span class="radio-status" id="radioStatusText">点击伴听</span>
+            </div>
+            <div class="wave-bars" id="waveBars">
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+              <div class="wave-bar"></div>
+            </div>
+            <audio id="radioAudio" preload="none" src="https://stream.zeno.fm/f3wvbbqmdg8uv"></audio>
+          </div>
+
+          <!-- 快捷开源小工具：Moodist 白噪音 & Koodo 阅读器 -->
+          <a href="https://moodist.mvze.net" target="_blank" rel="noopener noreferrer" class="ctrl-btn" title="打开 75+ 种沉浸式环境白噪音混音台">
+            <span>🌧️</span> 白噪音混音
+          </a>
+          <a href="https://web.koodoreader.com" target="_blank" rel="noopener noreferrer" class="ctrl-btn" title="免安装打开网页版电子书阅读器">
+            <span>📖</span> 网页看书器
+          </a>
+          <!-- 翻译工具触发按钮 -->
+          <button class="ctrl-btn" id="openToolBtn" aria-haspopup="dialog">
+            <span>🌐</span> 俄网翻译器
+          </button>
+        </div>
+      </div>
+
+      <!-- 底部栏：管家问候 + 🎨 5种清爽配色自由选 + 俄站语言设置 -->
+      <div class="header-bottom-bar">
+        <div class="bubble-text" id="mascotBubbleText">
+          <strong>🌱 娱乐管家：</strong> 加载中...
+        </div>
+
+        <div class="settings-group">
+          <!-- 🎨 5套清爽主题选色器 -->
+          <div class="palette-picker" id="palettePicker" role="group" aria-label="主题色切换">
+            <span class="palette-label">🎨 选色:</span>
+            <button class="swatch-btn active" data-theme-val="mint" aria-pressed="true">
+              <span class="swatch-dot" style="background: #10b981;"></span>🌿 薄荷晴空
+            </button>
+            <button class="swatch-btn" data-theme-val="sky" aria-pressed="false">
+              <span class="swatch-dot" style="background: #3b82f6;"></span>☁️ 云朵奶蓝
+            </button>
+            <button class="swatch-btn" data-theme-val="peach" aria-pressed="false">
+              <span class="swatch-dot" style="background: #f43f5e;"></span>🍑 蜜桃奶油
+            </button>
+            <button class="swatch-btn" data-theme-val="matcha" aria-pressed="false">
+              <span class="swatch-dot" style="background: #15803d;"></span>🍵 抹茶燕麦
+            </button>
+            <button class="swatch-btn" data-theme-val="nord" aria-pressed="false">
+              <span class="swatch-dot" style="background: #38bdf8;"></span>🌌 星夜极光
+            </button>
+          </div>
+
+          <!-- 俄站翻译偏好设置 -->
+          <div class="translate-mode-pill">
+            <span>🇷🇺 俄站打开:</span>
+            <select id="translateSelect" class="translate-select" aria-label="设置点击俄罗斯站点时是否自动翻译">
+              <option value="zh-CN">🇨🇳 自动转中文</option>
+              <option value="en">🇬🇧 自动转英文</option>
+              <option value="original">🇷🇺 俄语原版</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 搜索与筛选工具栏 -->
+    <section class="toolbar-section">
+      <!-- 矢量搜索图标 + 搜索栏 -->
+      <div class="search-box-wrap">
+        <svg class="search-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="搜索 Gina自制游戏、AI导航、电影、无损音乐、小说、仙剑/红警、GitHub开源神作或俄系资源..."
+          autocomplete="off"
+        >
+        <button type="button" id="searchClearBtn" class="search-clear-btn" style="display:none;" aria-label="清空搜索">✕ 清空</button>
+        <span class="search-shortcut">⌘ / Ctrl + K</span>
+      </div>
+
+      <!-- 分类标签与网络过滤 -->
+      <div class="filter-row">
+        <div class="category-tabs" role="tablist">
+          <button class="tab-btn active" data-category="all">✨ 全部宝藏</button>
+          <button class="tab-btn gina-tab-btn" data-category="gina">👑 Gina 自制专题</button>
+          <button class="tab-btn" data-category="github">🐙 GitHub 开源神作</button>
+          <button class="tab-btn" data-category="russia">🇷🇺 俄系神站</button>
+          <button class="tab-btn" data-category="movie">🎬 高清看剧</button>
+          <button class="tab-btn" data-category="music">🎵 高质音乐</button>
+          <button class="tab-btn" data-category="book">📚 看书小说</button>
+          <button class="tab-btn" data-category="game">🎮 免装游戏</button>
+        </div>
+
+        <div class="network-filters" role="group" aria-label="网络环境筛选">
+          <button class="net-btn active" data-network="all">🌐 全部网络</button>
+          <button class="net-btn" data-network="direct">🟢 直连秒开</button>
+          <button class="net-btn" data-network="vpn">🔵 需 VPN</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 卡片展示网格 -->
+    <main class="cards-grid" id="cardsGrid"></main>
+
+    <!-- 底部友情提示与安全指南 -->
+    <footer class="app-footer">
+      <div class="footer-left">
+        <span class="footer-badge">🛡️ 纯净观影贴士</span>
+        <span>推荐搭配开源广告拦截器 <strong>uBlock Origin</strong>，享受 100% 清爽零弹窗体验</span>
+      </div>
+      <div class="footer-right">
+        <span>FreshJoy Hub v2.0 · 5套清爽主题随心换</span>
+        <span>·</span>
+        <a href="https://github.com/gitanamomo/fun-portal" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub @gitanamomo</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 任意网址在线翻译弹窗 Modal -->
+  <div class="modal-overlay" id="translateModal" role="dialog" aria-modal="true" aria-labelledby="translateModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="translateModalTitle">🌐 俄罗斯 / 外文网页一键翻译器</h3>
+        <button class="modal-close" id="modalClose" aria-label="关闭弹窗">✕</button>
+      </div>
+      <p style="font-size: 13.5px; color: var(--text-sub); margin-bottom: 14px;">
+        粘贴任意俄罗斯或其他外语网站网址，一键调用 Google Web Translate 转换成清爽中文或英文：
+      </p>
+      <input type="url" id="modalInputUrl" class="modal-input" placeholder="https://rezka.ag 或者其他俄网链接...">
+      <div class="modal-btn-row">
+        <button class="launch-btn" id="modalBtnZh" style="flex:1;">🇨🇳 中文翻译打开</button>
+        <button class="launch-btn" id="modalBtnEn" style="flex:1;">🇬🇧 英文翻译打开</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="data.js?v=20261108"></script>
+  <script src="app.js?v=20261108"></script>
+</body>
+</html>

@@ -1,36 +1,26 @@
-# 🌿 FreshJoy Hub (fun-portal v2.0) — 我的私人清爽娱乐空间
+# FreshJoy · Gina 的游乐园
 
-> **👑 Gina 原创自制专题 · 免注册 · 零门槛 · 5 套清爽护眼配色 · 俄系神站中文直达 · GitHub 殿堂级开源**
+[首页](https://gitanamomo.github.io/fun-portal/) · [Gina 自制](https://gitanamomo.github.io/fun-portal/#gina) · [原版存档](https://gitanamomo.github.io/fun-portal/archive/index.html) · [逐项审计](AUDIT.md)
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/gitanamomo/fun-portal)
+一个静态娱乐导航，收录 65 张纸签，其中 15 张为 Gina 自制专题。点图标或简介会回弹后打开项目，点爱心收藏，点详情查看子游戏、源码和翻译入口。免费入口可能有广告、内购、地区限制或仅提供试玩。第三方站点的实时可用性以实际访问为准。
 
----
+## 运行与结构
 
-## ✨ 核心亮点 (v2.0 审计升级版)
+直接打开 index.html，或在根目录运行 `python3 -m http.server 8080` 后访问 http://localhost:8080/ 。GitHub Pages 使用 main 根目录，不需要构建。手机分类栏可以横滑。
 
-- 👑 **Gina 原创自制专题（8 款代表作直达）**：
-  - **GINA 牌友会 · 掼蛋在线**：暖阳会所与中古茶社双场景，支持单人 AI 陪练与四人好友联机（GitHub Pages & Vercel 双活镜像）。
-  - **丽泽问爻 · 宋式水墨六爻解卦**：传统三钱法摇卦排盘与深度解卦追问。
-  - **清醒回应 · 潜台词破译与高段位回击**：隐私优先的关系边界与反操控深度分析助手。
-  - **Woodland Arcade · 旧森林游乐场大厅**：内嵌《01 萤火虫记忆》《02 森林 2048》《03 森林消消乐》《04 森林贪吃蛇》4 款无依赖 HTML5 游戏。
-  - **密码猫侦探社 · 黄铜魔盒密室解谜**：1930s 复古胶片风密室解谜冒险（中英双语）。
-  - **霓虹埠 · NEON BOROUGH**：雨夜赛博朋克微缩城市模拟，24 位自主 AI 居民。
-  - **Gina AI · 全球顶尖 AI 导航 2026**：精选 100 款前沿 AI 工具与 15 项官方权威免费课程。
-  - **Gina工作台 · 纯净网页工具导航**：极简零广告效率工具箱。
-- 🎨 **5 套清爽护眼配色随心换**：内置「🌿 薄荷晴空」「☁️ 云朵奶蓝」「🍑 蜜桃奶油」「🍵 抹茶燕麦」「🌌 星夜极光（Nord 暗色）」，自动同步移动端状态栏颜色与本地记忆。
-- 🐙 **GitHub 殿堂级开源神作专区（21 个项目）**：附带真实 `⭐ GitHub Star` 评分徽章与 `🐙 源码` 仓库一键直达按钮。
-- 🇷🇺 **俄系顶级神站专区**：收录 HDRezka、RuTracker、Yandex Games、JS-DOS 云游大厅等，**支持一键 Google Web Translate 自动转中文/英文打开**。
-- 📱 **全端响应式精调**：针对桌面端、iPad 横竖屏、iPhone 全机型专门适配（含 16px 防 iOS 自动缩放与 44px Apple HIG 触控标准）。
+- index.html 包含导航、搜索、电台、分类栏和对话框。
+- data.js 保存目录。app.js 负责筛选、站内专题、弹跳、主题和收藏。偏好与收藏写入本地浏览器，继续读取旧版 fun_custom_sites 和 fun_fresh_theme。
+- style.css 负责五种配色、动效和响应式排版。emoji/ 存放 [Microsoft Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 的 WebP 版和 [MIT 许可](emoji/LICENSE.txt)。
+- gina-games/ 保留原有五个独立游戏。archive/ 保留 1fbbc32 旧版界面，修正了移动到子目录后的游戏相对路径。历史页面不持续巡检。
+- AUDIT.md 记录原入口、分入口、仓库和新增资源。package.json 和 vercel.json 保留备用部署支持。
 
----
+## 2026-12-19 · 3.0
 
-## 🚀 部署与访问方式
+1. data.js 第 2–8 行收录小毛的准时下班、FreshJoy 站内分类、零点档案室、量子回廊、吉纳星阁、Gina 的小游戏铺和未解数学难题。小毛只保留一张。原 49 项保留 42 项，新增 23 项。站内五个子游戏单独筛选，不重复计入首页。
+2. style.css 第 29、66–68 行用 `.sky` 绘制薄荷天空，用 `article:before` 和 `article:after` 叠出纸张与波点胶带。app.js 第 59、87、98 行的 card、hub、bounce 分别控制卡片、站内分类与回弹跳转。
+3. 数独改用 Sudoku.com，移除失效掼蛋备用地址。电台改用 Nightride FM 的 Chillsynth。用站内直玩分类替代未经地区实测的网络承诺，去掉固定星数与全站免注册宣传。保留俄语翻译及开源入口。
+4. 在 Chromium 的 320、375、390、768、920、1024、1340 像素宽度检查布局，测试专题、子入口、图标解码、搜索、收藏持久化、主题、随机推荐和延迟跳转。未在真实 iOS 设备验收。
 
-### 方案 1：GitHub Pages 在线直达
-👉 **[https://gitanamomo.github.io/fun-portal/](https://gitanamomo.github.io/fun-portal/)**
+## 修改指南
 
-### 方案 2：Vercel 一键上线
-点击上方 **Deploy with Vercel** 徽章，无需构建配置即可自动部署并启用 `vercel.json` 安全响应头与边缘缓存策略。
-
-### 方案 3：本地零依赖运行
-直接双击打开 `index.html`，或运行 `npx serve .` 即可体验全部功能与内置游戏。
+在 data.js 的数组中添加记录，保持 id 与 URL 唯一。例如自制游戏填写 `"cats":["gina","game"]`，图标字段 `"icon":"cat"` 对应 emoji/cat.webp。分入口使用 `"links":[["名称","https://example.org/"]]`。新增分类需同时修改 app.js 顶部 categories。仅放入可信网址和静态素材。更新时同步 index.html 中的版本参数，核对新旧链接的标题、状态与实际目的，再更新审计表和本说明。

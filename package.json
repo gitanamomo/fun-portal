@@ -1,7 +1,7 @@
 {
   "name": "fun-portal",
-  "version": "2.0.0",
-  "description": "FreshJoy Entertainment Hub v2.0 - 免注册、高品质、全球精选（8款Gina原创作品/影视/音乐/小说/游戏/俄系神站/GitHub开源）",
+  "version": "3.0.0",
+  "description": "FreshJoy · Gina 的游乐园，原创游戏、免费娱乐与互动探索",
   "main": "index.html",
   "scripts": {
     "start": "npx serve ."

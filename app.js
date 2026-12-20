@@ -1,490 +1,160 @@
-// ============================================================
-// FRESHJOY ENTERTAINMENT HUB v2.0 - 审计修复版核心交互脚本
-// ============================================================
+'use strict';
+const $=s=>document.querySelector(s);
+const categories={
+ all:['全部','sparkles'],game:['免费游戏','video_game'],movie:['影视','popcorn'],music:['音乐','headphone'],
+ book:['阅读','books'],explore:['趣味探索','rainbow'],russia:['俄语专区','castle'],github:['开源','octopus'],
+ gina:['Gina 自制','strawberry'],favorite:['我的收藏','growing_heart'],local:['站内直玩','joystick']
+};
+const paths={
+ all:'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z',
+ gina:'M4 17 2 6l6 5 4-7 4 7 6-5-2 11z M5 21h14',
+ favorite:'M12 21 3 12C-2 5 7-1 12 6c5-7 14-1 9 6Z',
+ search:'M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-2 6 6 6',
+ radio:'M3 9v6m5-10v14m4-17v20m5-16v12m4-9v6',
+ dice:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M7 7h.5M12 12h.5M17 17h.5',
+ settings:'M3 6h6m4 0h8M3 18h10m4 0h4M9 3v6m6 6v6M3 12h1m4 0h13M6 9v6',
+ more:'M9 5l7 7-7 7'
+};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+const pic=k=>`<img alt="" src="emoji/${k}.webp">`;
+const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const read=k=>{try{return localStorage.getItem(k)}catch{}};
+function save(k,v){try{localStorage.setItem(k,v)}catch{message('当前浏览器无法保存偏好')}}
+function array(k){try{const v=JSON.parse(read(k));if(Array.isArray(v))return v}catch{}return []}
+const fav=new Set(array('freshjoy_favorites'));
+const themes={mint:'薄荷糖',sky:'云朵蓝',peach:'蜜桃粉',matcha:'抹茶绿',nord:'星空紫'};
+function theme(t){
+ document.documentElement.dataset.theme=t;
+ $('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--sky').trim();
+}
+theme(Object.hasOwn(themes,read('fun_fresh_theme'))?read('fun_fresh_theme'):'mint');
+const grid=$('#grid'),popup=$('#popup'),panel=$('#panel'),input=$('form input'),rail=$('#categories');
+const base=window.ENTERTAINMENT_DATA;
+const local=base.flatMap(t=>(t.links||[]).filter(l=>l[1].startsWith('gina-games/')).map(([label,url],i)=>({
+ id:t.id+'-'+i,title:label==='站内版'?t.title:label,desc:t.desc,kind:'站内直玩',url,icon:label==='站内版'?'cityscape':['honeybee','candy','lady_beetle','snake'][i],cats:['local'],source:t.source
+})));
 
-document.addEventListener("DOMContentLoaded", () => {
-  const VALID_THEMES = ["mint", "sky", "peach", "matcha", "nord"];
-  const VALID_CATEGORIES = ["all", "gina", "github", "russia", "movie", "music", "book", "game"];
-  const THEME_COLORS = {
-    mint: "#f0f9f6",
-    sky: "#f4f7fb",
-    peach: "#fff8f5",
-    matcha: "#f6f6f0",
-    nord: "#1a202c"
-  };
-
-  // 从 URL Hash 读取初始分类（支持 #gina, #github 等深链分享）
-  const hashCategory = window.location.hash.replace("#", "").trim();
-  let currentCategory = VALID_CATEGORIES.includes(hashCategory) ? hashCategory : "all";
-  let currentNetwork = "all";
-  let searchQuery = "";
-  let currentTranslateLang = localStorage.getItem("fun_trans_lang") || "zh-CN";
-
-  let savedTheme = localStorage.getItem("fun_fresh_theme");
-  if (!VALID_THEMES.includes(savedTheme)) {
-    savedTheme = "mint";
-  }
-  let currentTheme = savedTheme;
-  let isPlayingRadio = false;
-
-  // DOM 元素
-  const gridContainer = document.getElementById("cardsGrid");
-  const searchInput = document.getElementById("searchInput");
-  const searchClearBtn = document.getElementById("searchClearBtn");
-  const categoryTabs = document.querySelectorAll(".tab-btn");
-  const networkBtns = document.querySelectorAll(".net-btn");
-  const swatchBtns = document.querySelectorAll(".swatch-btn");
-  const mascotAvatar = document.getElementById("mascotAvatar");
-  const radioPlayBtn = document.getElementById("radioPlayBtn");
-  const radioStatusText = document.getElementById("radioStatusText");
-  const waveBars = document.getElementById("waveBars");
-  const radioAudio = document.getElementById("radioAudio");
-  const translateSelect = document.getElementById("translateSelect");
-  const mascotBubbleText = document.getElementById("mascotBubbleText");
-  const openToolBtn = document.getElementById("openToolBtn");
-  const translateModal = document.getElementById("translateModal");
-  const modalClose = document.getElementById("modalClose");
-  const modalInputUrl = document.getElementById("modalInputUrl");
-  const modalBtnZh = document.getElementById("modalBtnZh");
-  const modalBtnEn = document.getElementById("modalBtnEn");
-
-  applyTheme(currentTheme);
-
-  if (translateSelect) {
-    translateSelect.value = currentTranslateLang;
-  }
-
-  initGreeting();
-  updateCategoryCounts();
-  syncActiveCategoryTab();
-  renderCards();
-
-  // 🎨 5套清爽配色点击切换
-  swatchBtns.forEach(btn => {
-    btn.addEventListener("click", () => {
-      applyTheme(btn.dataset.themeVal);
-    });
-  });
-
-  if (mascotAvatar) {
-    mascotAvatar.addEventListener("click", () => {
-      const nextIndex = (VALID_THEMES.indexOf(currentTheme) + 1) % VALID_THEMES.length;
-      applyTheme(VALID_THEMES[nextIndex]);
-    });
-  }
-
-  function applyTheme(themeName) {
-    currentTheme = themeName;
-    document.documentElement.setAttribute("data-theme", themeName);
-    localStorage.setItem("fun_fresh_theme", themeName);
-
-    const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme && THEME_COLORS[themeName]) {
-      metaTheme.setAttribute("content", THEME_COLORS[themeName]);
-    }
-
-    swatchBtns.forEach(btn => {
-      const isActive = btn.dataset.themeVal === themeName;
-      btn.classList.toggle("active", isActive);
-      btn.setAttribute("aria-pressed", String(isActive));
-    });
-  }
-
-  function syncActiveCategoryTab() {
-    categoryTabs.forEach(b => {
-      const isActive = b.dataset.category === currentCategory;
-      b.classList.toggle("active", isActive);
-    });
-  }
-
-  // 分类切换（同步更新 URL Hash）
-  categoryTabs.forEach(btn => {
-    btn.addEventListener("click", () => {
-      currentCategory = btn.dataset.category;
-      if (currentCategory === "all") {
-        history.replaceState(null, "", window.location.pathname);
-      } else {
-        history.replaceState(null, "", `#${currentCategory}`);
-      }
-      syncActiveCategoryTab();
-      renderCards();
-    });
-  });
-
-  // 网络模式切换
-  networkBtns.forEach(btn => {
-    btn.addEventListener("click", () => {
-      networkBtns.forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      currentNetwork = btn.dataset.network;
-      updateCategoryCounts();
-      renderCards();
-    });
-  });
-
-  // 实时搜索与清空按钮
-  searchInput.addEventListener("input", (e) => {
-    searchQuery = e.target.value.trim().toLowerCase();
-    if (searchClearBtn) {
-      searchClearBtn.style.display = searchQuery ? "inline-block" : "none";
-    }
-    updateCategoryCounts();
-    renderCards();
-  });
-
-  if (searchClearBtn) {
-    searchClearBtn.addEventListener("click", () => {
-      searchInput.value = "";
-      searchQuery = "";
-      searchClearBtn.style.display = "none";
-      updateCategoryCounts();
-      renderCards();
-      searchInput.focus();
-    });
-  }
-
-  // 全局键盘支持：Cmd/Ctrl+K 聚焦搜索，Escape 关闭弹窗或清空搜索
-  document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      searchInput.focus();
-    } else if (e.key === "Escape") {
-      if (translateModal && translateModal.classList.contains("active")) {
-        translateModal.classList.remove("active");
-      } else if (document.activeElement === searchInput && searchInput.value) {
-        searchInput.value = "";
-        searchQuery = "";
-        if (searchClearBtn) searchClearBtn.style.display = "none";
-        updateCategoryCounts();
-        renderCards();
-      }
-    }
-  });
-
-  if (translateSelect) {
-    translateSelect.addEventListener("change", (e) => {
-      currentTranslateLang = e.target.value;
-      localStorage.setItem("fun_trans_lang", currentTranslateLang);
-      renderCards();
-    });
-  }
-
-  // 内置 Lofi 音乐电台播放控制与实时状态反馈
-  if (radioAudio) {
-    radioAudio.addEventListener("waiting", () => {
-      if (radioStatusText) radioStatusText.textContent = "连接电台中...";
-    });
-    radioAudio.addEventListener("playing", () => {
-      if (radioStatusText) radioStatusText.textContent = "正在伴听";
-    });
-    radioAudio.addEventListener("pause", () => {
-      if (radioStatusText) radioStatusText.textContent = "已暂停";
-    });
-    radioAudio.addEventListener("error", () => {
-      if (radioStatusText) radioStatusText.textContent = "流连接受限";
-      isPlayingRadio = false;
-      radioPlayBtn.innerHTML = "▶";
-      waveBars.classList.remove("playing");
-    });
-  }
-
-  radioPlayBtn.addEventListener("click", () => {
-    if (!isPlayingRadio) {
-      if (radioStatusText) radioStatusText.textContent = "连接电台中...";
-      radioAudio.play().then(() => {
-        isPlayingRadio = true;
-        radioPlayBtn.innerHTML = "⏸";
-        waveBars.classList.add("playing");
-        if (radioStatusText) radioStatusText.textContent = "正在伴听";
-      }).catch(err => {
-        console.warn("音频播放受限:", err);
-        if (radioStatusText) radioStatusText.textContent = "请重试播放";
-      });
-    } else {
-      radioAudio.pause();
-      isPlayingRadio = false;
-      radioPlayBtn.innerHTML = "▶";
-      waveBars.classList.remove("playing");
-    }
-  });
-
-  // 俄站翻译弹窗
-  if (openToolBtn) {
-    openToolBtn.addEventListener("click", () => {
-      translateModal.classList.add("active");
-      if (modalInputUrl) setTimeout(() => modalInputUrl.focus(), 50);
-    });
-  }
-  if (modalClose) {
-    modalClose.addEventListener("click", () => {
-      translateModal.classList.remove("active");
-    });
-  }
-  if (translateModal) {
-    translateModal.addEventListener("click", (e) => {
-      if (e.target === translateModal) translateModal.classList.remove("active");
-    });
-  }
-  if (modalInputUrl) {
-    modalInputUrl.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        openTranslatedUrl(modalInputUrl.value, "zh-CN");
-      }
-    });
-  }
-  if (modalBtnZh) {
-    modalBtnZh.addEventListener("click", () => {
-      openTranslatedUrl(modalInputUrl.value, "zh-CN");
-    });
-  }
-  if (modalBtnEn) {
-    modalBtnEn.addEventListener("click", () => {
-      openTranslatedUrl(modalInputUrl.value, "en");
-    });
-  }
-
-  function getAllSites() {
-    let customSites = [];
-    try {
-      customSites = JSON.parse(localStorage.getItem("fun_custom_sites") || "[]");
-    } catch (e) {
-      customSites = [];
-    }
-    return [...(window.ENTERTAINMENT_DATA || []), ...customSites];
-  }
-
-  function matchItemByCategory(item, cat) {
-    if (cat === "all") return true;
-    const matchPrimary = item.category === cat;
-    const matchSub = item.subCategories && item.subCategories.includes(cat);
-    const matchGithub = cat === "github" && item.isGithub === true;
-    const matchGina = cat === "gina" && item.isGina === true;
-    return Boolean(matchPrimary || matchSub || matchGithub || matchGina);
-  }
-
-  function matchItemByNetworkAndSearch(item) {
-    if (currentNetwork === "direct" && item.vpn === true) return false;
-    if (currentNetwork === "vpn" && item.vpn === false) return false;
-    if (searchQuery) {
-      const titleMatch = (item.title || "").toLowerCase().includes(searchQuery);
-      const descMatch = (item.desc || "").toLowerCase().includes(searchQuery);
-      const typeMatch = (item.type || "").toLowerCase().includes(searchQuery);
-      const qualityMatch = (item.quality || "").toLowerCase().includes(searchQuery);
-      const tagMatch = item.tags && item.tags.some(t => String(t).toLowerCase().includes(searchQuery));
-      if (!titleMatch && !descMatch && !typeMatch && !qualityMatch && !tagMatch) return false;
-    }
-    return true;
-  }
-
-  function updateCategoryCounts() {
-    const allData = getAllSites().filter(matchItemByNetworkAndSearch);
-    const baseLabels = {
-      all: "✨ 全部宝藏",
-      gina: "👑 Gina 自制专题",
-      github: "🐙 GitHub 开源神作",
-      russia: "🇷🇺 俄系神站",
-      movie: "🎬 高清看剧",
-      music: "🎵 高质音乐",
-      book: "📚 看书小说",
-      game: "🎮 免装游戏"
-    };
-    categoryTabs.forEach(btn => {
-      const cat = btn.dataset.category;
-      const count = allData.filter(item => matchItemByCategory(item, cat)).length;
-      const label = baseLabels[cat] || btn.textContent;
-      btn.innerHTML = `${label}<span class="tab-count">${count}</span>`;
-    });
-  }
-
-  function renderCards() {
-    gridContainer.innerHTML = "";
-    const allData = getAllSites();
-    const filtered = allData.filter(item => {
-      return matchItemByCategory(item, currentCategory) && matchItemByNetworkAndSearch(item);
-    });
-
-    if (filtered.length === 0) {
-      gridContainer.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-state-icon">🌿🔍</div>
-          <h3>没有找到匹配的娱乐站点</h3>
-          <p>当前筛选条件较为严格，可以换个关键词或一键重置全部筛选条件~</p>
-          <button type="button" class="empty-reset-btn" id="emptyResetBtn">🔄 重置所有筛选条件</button>
-        </div>
-      `;
-      const resetBtn = document.getElementById("emptyResetBtn");
-      if (resetBtn) {
-        resetBtn.addEventListener("click", () => {
-          currentCategory = "all";
-          currentNetwork = "all";
-          searchQuery = "";
-          searchInput.value = "";
-          if (searchClearBtn) searchClearBtn.style.display = "none";
-          history.replaceState(null, "", window.location.pathname);
-          syncActiveCategoryTab();
-          networkBtns.forEach(b => b.classList.toggle("active", b.dataset.network === "all"));
-          updateCategoryCounts();
-          renderCards();
-        });
-      }
-      return;
-    }
-
-    filtered.forEach(item => {
-      const card = createCardElement(item);
-      gridContainer.appendChild(card);
-    });
-  }
-
-  function sanitizeUrl(raw) {
-    if (!raw || typeof raw !== "string") return "#";
-    const trimmed = raw.trim();
-    if (/^https?:\/\//i.test(trimmed) || /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_./-]+$/.test(trimmed)) {
-      return escapeHtml(trimmed);
-    }
-    return "#";
-  }
-
-  function createCardElement(item) {
-    const card = document.createElement("div");
-    card.className = item.isGina ? "hub-card gina-card" : "hub-card";
-    if (item.id) card.dataset.siteId = item.id;
-
-    const iconMap = {
-      gina: "👑",
-      movie: "🎬",
-      music: "🎧",
-      book: "📖",
-      game: "🎮",
-      russia: "🇷🇺",
-      github: "🐙"
-    };
-    const icon = iconMap[item.category] || "✨";
-
-    const safeUrl = sanitizeUrl(item.url);
-    const encodedUrl = encodeURIComponent(item.url || "");
-    const zhTranslateUrl = `https://translate.google.com/translate?sl=auto&tl=zh-CN&u=${encodedUrl}`;
-    const enTranslateUrl = `https://translate.google.com/translate?sl=auto&tl=en&u=${encodedUrl}`;
-
-    let mainLaunchUrl = safeUrl;
-    let mainBtnText = item.isGina ? "立即畅玩 / 进入" : "立即打开";
-
-    if (item.isRussian && currentTranslateLang !== "original") {
-      mainLaunchUrl = currentTranslateLang === "zh-CN" ? zhTranslateUrl : enTranslateUrl;
-      mainBtnText = currentTranslateLang === "zh-CN" ? "🇨🇳 中文打开" : "🇬🇧 英文打开";
-    }
-
-    // 子游戏/分入口胶囊生成（带 URL 消毒）
-    let subLinksHtml = "";
-    if (item.subLinks && item.subLinks.length > 0) {
-      const pills = item.subLinks.map(sub =>
-        `<a href="${sanitizeUrl(sub.url)}" target="_blank" rel="noopener noreferrer" class="sublink-pill">${escapeHtml(sub.label)}</a>`
-      ).join("");
-      subLinksHtml = `<div class="card-sublinks">${pills}</div>`;
-    }
-
-    // 标签生成（修复 XSS 转义漏洞）
-    const tagsHtml = (item.tags || []).map(t => `<span class="tag-pill">#${escapeHtml(String(t))}</span>`).join("");
-
-    // VPN 状态徽章（修复 title 属性转义漏洞）
-    const safeVpnTip = escapeHtml(item.vpnTip || (item.vpn ? "需VPN访问" : "国内可直连"));
-    const vpnBadgeHtml = item.vpn
-      ? `<span class="vpn-badge need-vpn" title="${safeVpnTip}">🔵 需 VPN</span>`
-      : `<span class="vpn-badge direct" title="${safeVpnTip}">🟢 直连秒开</span>`;
-
-    // GitHub 星标评分徽章 或 Gina 原创金标
-    let specialBadgeHtml = "";
-    if (item.isGina) {
-      specialBadgeHtml = `<span class="gina-origin-badge" title="Gina 自制原创项目">👑 Gina 原创</span>`;
-    } else if (item.isGithub && item.githubStars) {
-      specialBadgeHtml = `<span class="github-star-badge" title="GitHub 开源星标评分">⭐ ${escapeHtml(item.githubStars)}</span>`;
-    }
-
-    // 激活 GitHub 源码按钮 (.github-repo-btn)
-    const githubRepoBtnHtml = item.githubRepo
-      ? `<a href="${sanitizeUrl(item.githubRepo)}" target="_blank" rel="noopener noreferrer" class="github-repo-btn" title="查看 GitHub 开源源码">🐙 源码</a>`
-      : "";
-
-    // 俄罗斯站点的多语言切换按钮
-    let translateActionHtml = "";
-    if (item.isRussian) {
-      translateActionHtml = `
-        <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="translate-btn" title="查看俄罗斯原版网页">
-          🇷🇺 原版
-        </a>
-        <a href="${zhTranslateUrl}" target="_blank" rel="noopener noreferrer" class="translate-btn" title="Google 翻译中文字幕/网页">
-          译中
-        </a>
-      `;
-    }
-
-    const typePrefix = item.type ? `<span class="card-type-label">${escapeHtml(item.type)}</span> · ` : "";
-
-    card.innerHTML = `
-      <div>
-        <div class="card-header">
-          <div class="card-title-wrap">
-            <div class="card-icon">${icon}</div>
-            <div>
-              <div class="card-title">${escapeHtml(item.title)}</div>
-              <div class="card-quality">${typePrefix}${escapeHtml(item.quality || "高清品质")}</div>
-            </div>
-          </div>
-          <div class="card-badges-right">
-            ${vpnBadgeHtml}
-            ${specialBadgeHtml}
-            ${item.badge ? `<span class="card-badge">${escapeHtml(item.badge)}</span>` : ""}
-          </div>
-        </div>
-        <p class="card-desc">${escapeHtml(item.desc)}</p>
-        ${subLinksHtml}
-        <div class="card-tags">${tagsHtml}</div>
-      </div>
-      <div class="card-actions">
-        <a href="${mainLaunchUrl}" target="_blank" rel="noopener noreferrer" class="launch-btn">
-          <span>✨</span> ${mainBtnText}
-        </a>
-        ${githubRepoBtnHtml}
-        ${translateActionHtml}
-      </div>
-    `;
-
-    return card;
-  }
-
-  function initGreeting() {
-    const hour = new Date().getHours();
-    let greeting = "欢迎来到你的清爽娱乐小天地！";
-    if (hour >= 5 && hour < 12) greeting = "早安！清爽的早晨，听首歌或看本好书开启美好一天吧 🌿";
-    else if (hour >= 12 && hour < 18) greeting = "午后好时光！泡杯茶，挑一部超清电影或玩局小游戏放松下 🍵";
-    else if (hour >= 18 && hour < 23) greeting = "晚上好！卸下一天的疲惫，尽情享受你的私人影音游戏时光 🎬";
-    else greeting = "夜深啦，可以点击右侧切换「🌌 星夜极光」柔和护眼色哦 🌙";
-
-    const allItems = window.ENTERTAINMENT_DATA || [];
-    const ginaCount = allItems.filter(i => i.isGina).length;
-    const githubCount = allItems.filter(i => i.isGithub).length;
-
-    if (mascotBubbleText) {
-      mascotBubbleText.innerHTML = `<strong>🌱 娱乐管家：</strong> ${greeting} 已收录 <strong>${allItems.length}</strong> 个宝藏站点（含 <strong>👑 ${ginaCount} 款 Gina 原创作品</strong> & <strong>${githubCount} 个 GitHub 开源神作</strong>）。`;
-    }
-  }
-
-  function openTranslatedUrl(rawUrl, targetLang) {
-    if (!rawUrl || !/^https?:\/\//i.test(rawUrl.trim())) {
-      modalInputUrl.focus();
-      modalInputUrl.style.borderColor = "#f43f5e";
-      return;
-    }
-    modalInputUrl.style.borderColor = "";
-    const target = `https://translate.google.com/translate?sl=auto&tl=${targetLang}&u=${encodeURIComponent(rawUrl.trim())}`;
-    window.open(target, "_blank", "noopener,noreferrer");
-  }
-
-  function escapeHtml(str) {
-    if (!str) return "";
-    return String(str).replace(/[&<>"']/g, function(m) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[m];
-    });
-  }
+const custom=array('fun_custom_sites').filter(t=>t&&/^https?:\/\//i.test(t.url)).map((t,i)=>({
+ id:'custom-'+i,title:String(t.title||t.url),url:t.url,desc:String(t.desc||'我的网页收藏'),icon:'star',kind:'我的添加',cats:[t.category]
+}));
+const all=[...base,...custom,...local];
+let active='all',shown=[],timer,locked=false;
+function message(s){const el=$('#toast');el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,2400)}
+document.querySelectorAll('nav button').forEach(b=>b.insertAdjacentHTML('afterbegin',svg(b.dataset.go)));
+$('form').insertAdjacentHTML('afterbegin',svg('search'));
+$('#lucky').insertAdjacentHTML('afterbegin',svg('dice'));
+$('#settings').innerHTML=svg('settings');
+$('#radio').insertAdjacentHTML('afterbegin',svg('radio'));
+const catButton=k=>`<button data-go="${k}">${pic(categories[k][1])}${categories[k][0]}</button>`;
+rail.innerHTML=Object.keys(categories).filter(k=>!['favorite','gina'].includes(k)).map(catButton).join('');
+function select(k,scroll=false){
+ active=Object.hasOwn(categories,k)?k:'all';
+ input.value='';
+ history.replaceState(null,'',location.pathname+location.search+(active==='all'?'':'#'+active));
+ render();
+ const target=rail.querySelector('[aria-pressed=true]');
+ rail.scrollLeft=target?target.offsetLeft-rail.offsetLeft-12:0;
+ if(scroll)rail.scrollIntoView({block:'start'});
+}
+function card(t){
+ const action=t.id==='freshjoy'?'选分类':t.links?.length&&['gina-woodland-arcade','ginacatdog'].includes(t.id)?'选游戏':'详情';
+ return `<article>
+ <a class="open" href="${escapeText(t.url)}" rel="noreferrer">${pic(t.icon)}<span class="copy"><strong>${escapeText(t.title)}</strong><small>${escapeText(t.desc)}</small></span></a>
+ <button class="fav" aria-label="收藏 ${escapeText(t.title)}" aria-pressed="${fav.has(t.id)}">${svg('favorite')}</button>
+ <div class="meta"><span>${t.kind}</span>${t.cats.includes('gina')?'<b>Gina 自制</b>':''}<button>${action}${svg('more')}</button></div>
+ </article>`;
+}
+function render(){
+ const q=input.value.trim().toLowerCase();
+ shown=all.filter(t=>{
+  if(active==='favorite')return fav.has(t.id);
+  if(active==='local')return t.cats.includes('local');
+  if(t.cats.includes('local'))return !!q&&['all','game','gina'].includes(active);
+  return active==='all'||(active==='github'?!!t.source:t.cats.includes(active));
+ }).filter(t=>!q||[t.title,t.desc,t.kind,t.id,...(t.links||[]).map(l=>l[0]),...t.cats.map(k=>categories[k]?.[0])].join(' ').toLowerCase().includes(q));
+ document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.go===active||(b.closest('nav')&&b.dataset.go==='all'&&!['gina','favorite'].includes(active))?'true':'false'));
+ $('.row h2').innerHTML=pic(q?'star':active==='all'?'carousel_horse':categories[active][1])+(q?'搜索结果':active==='all'?'乐园精选':categories[active][0]);
+ $('#count').textContent=shown.length+' 项';
+ grid.innerHTML=shown.map(card).join('');
+ $('#empty').hidden=!!shown.length;
+ $('#empty p').textContent=active==='favorite'&&!q?'点一下纸签上的爱心，把快乐收藏起来。':'没有找到，换个关键词试试吧。';
+ $('#lucky').disabled=!shown.length;
+}
+function modal(title,content){
+ $('#caption').textContent=title;panel.innerHTML=content;
+ if(!popup.open)popup.showModal();
+}
+function hub(){
+ modal('FreshJoy 娱乐合集','<p>选一张游乐票，直接去你想逛的地方。</p><div class="links">'+['game','local','movie','music','book','explore','russia','github'].map(catButton).join('')+'</div><p><a href="https://github.com/gitanamomo/fun-portal">查看本站源码 ↗</a></p>');
+}
+function translate(url,lang){return 'https://translate.google.com/translate?sl=auto&tl='+lang+'&u='+encodeURIComponent(url)}
+function detail(t){
+ if(t.id==='freshjoy')return hub();
+ let links=[['打开项目 ↗',t.url],...(t.links||[])];
+ if(t.source)links.push(['项目源码',t.source]);
+ if(t.cats.includes('russia'))links.push(['中文翻译',translate(t.url,'zh-CN')],['英文翻译',translate(t.url,'en')]);
+ modal(t.title,'<p>'+escapeText(t.desc)+'</p><div class="links">'+links.map(([name,url],i)=>`<a class="${i?'':'primary'}" rel="noreferrer" href="${escapeText(url)}">${name}</a>`).join('')+'</div>');
+}
+function bounce(el,fn){
+ if(locked)return;
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return fn();
+ locked=true;el.classList.add('pop');
+ setTimeout(()=>{locked=false;el.classList.remove('pop');fn()},340);
+}
+grid.onclick=e=>{
+ const el=e.target.closest('article');if(!el)return;
+ const t=shown[Array.from(grid.children).indexOf(el)];
+ const heart=e.target.closest('.fav');
+ if(heart){
+  fav.has(t.id)?fav.delete(t.id):fav.add(t.id);
+  save('freshjoy_favorites',JSON.stringify([...fav]));
+  heart.setAttribute('aria-pressed',fav.has(t.id));
+  if(active==='favorite')render();
+ }else if(e.target.closest('.meta button'))detail(t);
+ else if(e.target.closest('.open')&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.ctrlKey){
+  e.preventDefault();bounce(el,()=>t.id==='freshjoy'?hub():location.assign(t.url));
+ }
+};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-go]');if(!b)return;
+ const inside=popup.open;if(inside)popup.close();
+ select(b.dataset.go,inside||!!b.closest('#empty'));
 });
+$('#close').onclick=()=>popup.close();
+popup.onclick=e=>{
+ if(e.target!==popup)return;
+ const r=popup.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)popup.close();
+};
+$('#lucky').onclick=()=>{
+ const i=Math.floor(Math.random()*shown.length);
+ const pick=shown[i];if(pick)bounce($('#lucky'),()=>detail(pick));
+};
+input.oninput=render;
+$('form').onsubmit=e=>{e.preventDefault();input.blur();render();rail.scrollIntoView()};
+$('#settings').onclick=()=>{
+ modal('乐园设置','<p>换个颜色</p><div class="options">'+Object.entries(themes).map(([k,v])=>`<button data-theme-name="${k}" aria-pressed="${document.documentElement.dataset.theme===k}">${v}</button>`).join('')+'</div><p>用 Google 翻译外语网页</p><input id="address" type="url" aria-label="网页地址" placeholder="https://…"><div class="links"><button data-lang="zh-CN">译成中文</button><button data-lang="en">译成英文</button></div><p>休闲电台 · Nightride FM / Chillsynth</p>');
+ panel.querySelectorAll('[data-theme-name]').forEach(b=>b.onclick=()=>{
+  theme(b.dataset.themeName);save('fun_fresh_theme',b.dataset.themeName);
+  panel.querySelectorAll('[data-theme-name]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ });
+ panel.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
+  const url=$('#address');url.setCustomValidity('');
+  if(!/^https?:\/\//i.test(url.value)||!url.validity.valid){url.setCustomValidity('请输入完整的 http 或 https 网址');url.reportValidity();return}
+  save('fun_trans_lang',b.dataset.lang);location.assign(translate(url.value,b.dataset.lang));
+ });
+};
+const audio=$('#stream'),radio=$('#radio');
+function sound(on){
+ radio.setAttribute('aria-pressed',on);radio.setAttribute('aria-label',on?'暂停休闲电台':'播放休闲电台');
+ $('#radio span').textContent=on?'暂停电台':'休闲电台';
+}
+audio.onplaying=()=>sound(true);audio.onpause=()=>sound(false);
+radio.onclick=async()=>{
+ if(!audio.paused){audio.pause();return}
+ try{await audio.play()}catch(e){if(e.name!=='AbortError'){sound(false);message('电台暂时无法连接，请稍后重试')}}
+};
+$('#top').onclick=()=>scrollTo(0,0);
+addEventListener('scroll',()=>$('#top').hidden=scrollY<500);
+function route(){if(location.hash==='#explore-menu'){select('all');hub()}else select(location.hash.slice(1))}
+addEventListener('hashchange',route);route();
