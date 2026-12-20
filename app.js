@@ -38,6 +38,20 @@ const custom=array('fun_custom_sites').filter(t=>t&&/^https?:\/\//i.test(t.url))
  id:'custom-'+i,title:String(t.title||t.url),url:t.url,desc:String(t.desc||'我的网页收藏'),icon:'star',kind:'我的添加',cats:[t.category]
 }));
 const all=[...base,...custom,...local];
+// 中国大陆网络访问参考：明确受限的域名标 vpn，国内/本站标 direct，其余海外标 try。
+const vpnHosts=new Set('chatgpt.com openai.com claude.ai claude.com google.com youtube.com withgoogle.com googleusercontent.com meta.ai grok.com poe.com huggingface.co midjourney.com perplexity.ai character.ai rutracker.org flibusta.is rezka.ag mangadex.org tubitv.com arte.tv nfb.ca yandex.com wikisource.org'.split(' '));
+function networkMode(t){
+ if(t.url.startsWith('gina-games/')||t.url.startsWith('#'))return 'direct';
+ let host;try{host=new URL(t.url,location.href).hostname}catch{return 'try'}
+ if([...vpnHosts].some(h=>host===h||host.endsWith('.'+h)))return 'vpn';
+ if(host==='bilibili.com'||host.endsWith('.bilibili.com'))return 'direct';
+ return 'try';
+}
+const netLabel={direct:'直连',try:'先试直连',vpn:'可能需 VPN'};
+function networkBadge(t){
+ const m=networkMode(t);
+ return `<span class="net ${m}" title="中国大陆网络访问参考，实际以当地网络及平台地区政策为准">${netLabel[m]}</span>`;
+}
 let active='all',shown=[],timer,locked=false;
 function message(s){const el=$('#toast');el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,2400)}
 document.querySelectorAll('nav button').forEach(b=>b.insertAdjacentHTML('afterbegin',svg(b.dataset.go)));
@@ -59,7 +73,7 @@ function select(k,scroll=false){
 function card(t){
  const action=t.id==='freshjoy'?'选分类':t.links?.length&&['gina-woodland-arcade','ginacatdog'].includes(t.id)?'选游戏':'详情';
  return `<article>
- <a class="open" href="${escapeText(t.url)}" rel="noreferrer">${pic(t.icon)}<span class="copy"><strong>${escapeText(t.title)}</strong><small>${escapeText(t.desc)}</small></span></a>
+ <a class="open" href="${escapeText(t.url)}" target="_blank" rel="noopener noreferrer">${pic(t.icon)}<span class="copy">${networkBadge(t)}<strong>${escapeText(t.title)}</strong><small>${escapeText(t.desc)}</small></span></a>
  <button class="fav" aria-label="收藏 ${escapeText(t.title)}" aria-pressed="${fav.has(t.id)}">${svg('favorite')}</button>
  <div class="meta"><span>${t.kind}</span>${t.cats.includes('gina')?'<b>Gina 自制</b>':''}<button>${action}${svg('more')}</button></div>
  </article>`;
@@ -85,7 +99,7 @@ function modal(title,content){
  if(!popup.open)popup.showModal();
 }
 function hub(){
- modal('FreshJoy 娱乐合集','<p>选一张游乐票，直接去你想逛的地方。</p><div class="links">'+['game','local','movie','music','book','explore','russia','github'].map(catButton).join('')+'</div><p><a href="https://github.com/gitanamomo/fun-portal">查看本站源码 ↗</a></p>');
+ modal('FreshJoy 娱乐合集','<p>选一张游乐票，直接去你想逛的地方。</p><div class="links">'+['game','local','movie','music','book','explore','russia','github'].map(catButton).join('')+'</div><p><a target="_blank" rel="noopener noreferrer" href="https://github.com/gitanamomo/fun-portal">查看本站源码 ↗</a></p>');
 }
 function translate(url,lang){return 'https://translate.google.com/translate?sl=auto&tl='+lang+'&u='+encodeURIComponent(url)}
 function detail(t){
@@ -93,7 +107,7 @@ function detail(t){
  let links=[['打开项目 ↗',t.url],...(t.links||[])];
  if(t.source)links.push(['项目源码',t.source]);
  if(t.cats.includes('russia'))links.push(['中文翻译',translate(t.url,'zh-CN')],['英文翻译',translate(t.url,'en')]);
- modal(t.title,'<p>'+escapeText(t.desc)+'</p><div class="links">'+links.map(([name,url],i)=>`<a class="${i?'':'primary'}" rel="noreferrer" href="${escapeText(url)}">${name}</a>`).join('')+'</div>');
+ modal(t.title,'<p>'+escapeText(t.desc)+'</p><div class="links">'+links.map(([name,url],i)=>`<a class="${i?'':'primary'}" target="_blank" rel="noopener noreferrer" href="${escapeText(url)}">${networkBadge({url})}${name}</a>`).join('')+'</div>');
 }
 function bounce(el,fn){
  if(locked)return;
@@ -112,7 +126,8 @@ grid.onclick=e=>{
   if(active==='favorite')render();
  }else if(e.target.closest('.meta button'))detail(t);
  else if(e.target.closest('.open')&&!e.metaKey&&!e.altKey&&!e.shiftKey&&!e.ctrlKey){
-  e.preventDefault();bounce(el,()=>t.id==='freshjoy'?hub():location.assign(t.url));
+  if(t.id==='freshjoy'){e.preventDefault();bounce(el,hub)}
+  else el.classList.add('pop'),setTimeout(()=>el.classList.remove('pop'),340);
  }
 };
 document.addEventListener('click',e=>{

@@ -99,6 +99,14 @@ dialog p{font-size:15px;line-height:1.65;color:var(--text)}
 @media(max-width:910px){.clouds{height:57px}.toys{top:0}}
 @media(max-width:760px){.bar{height:113px;align-items:flex-start;padding-top:10px}nav{bottom:9px;gap:9px}nav button{font-size:14px;padding:9px 12px}.logo img{width:38px}.tools button,.tools button:last-child{padding:9px}.banner{padding:34px 0 47px}h1{font-size:7vw;letter-spacing:0;-webkit-text-stroke:6px #fff}h1 span{letter-spacing:-1px}.banner p{font-size:13px;letter-spacing:.5px;margin:14px 0 19px}.toys{width:20%;top:11px;height:46%}.left{left:-3%}.right{right:-3%}.toys img:first-child{width:89%;left:4%;top:9%}.toys img:last-child{top:55%}.right img:last-child{top:4%}form{padding:5px 5px 5px 13px;gap:7px;box-shadow:0 3px #643652}form button{padding:10px 17px;font-size:14px}form input{font-size:16px}.clouds{height:40px}.row{margin:16px 0 24px;gap:7px}h2{font-size:20px}.row img{width:29px}#count{font-size:12px}#lucky{padding:9px 12px}#grid{grid-template-columns:1fr;max-width:480px;margin:auto;gap:28px}.open{min-height:164px;gap:13px}.meta{left:32%}strong{font-size:18px}footer{font-size:12px}footer div{gap:12px;flex-wrap:wrap}}
 @media(max-width:374px){nav{gap:1px}nav button{padding:8px}nav svg{width:17px}.meta b{display:none}.open{padding-right:12px;gap:8px}strong{font-size:16px;padding-right:25px}.row h2{font-size:17px}#lucky{font-size:13px;padding:8px}.row img{width:24px}}
+.net{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px;white-space:nowrap;background:#e1f8ee;color:#12634b;border:1px solid #b3e6d2;padding:2px 8px;border-radius:14px;font:650 11px/1.35 "Avenir Next","PingFang SC",sans-serif}
+.net:before{content:"";width:6px;height:6px;border-radius:50%;background:#25a778}
+.net.vpn{color:#62449c;background:#f2ebff;border-color:#d5c4fc}
+.net.vpn:before{background:#9266e1}
+.net.try{color:#83500d;background:#fff4d7;border-color:#f1d592}
+.net.try:before{background:#d79320}
+.links a .net{margin:0}
+@media(max-width:374px){.net{padding:2px 5px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 @media(min-width:1001px) and (max-width:1210px){#categories{justify-content:safe center}#categories button{font-size:14px;padding:9px 11px}#categories img{width:21px}}
