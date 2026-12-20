@@ -38,19 +38,17 @@ const custom=array('fun_custom_sites').filter(t=>t&&/^https?:\/\//i.test(t.url))
  id:'custom-'+i,title:String(t.title||t.url),url:t.url,desc:String(t.desc||'我的网页收藏'),icon:'star',kind:'我的添加',cats:[t.category]
 }));
 const all=[...base,...custom,...local];
-// 中国大陆网络访问参考：明确受限的域名标 vpn，国内/本站标 direct，其余海外标 try。
-const vpnHosts=new Set('chatgpt.com openai.com claude.ai claude.com google.com youtube.com withgoogle.com googleusercontent.com meta.ai grok.com poe.com huggingface.co midjourney.com perplexity.ai character.ai rutracker.org flibusta.is rezka.ag mangadex.org tubitv.com arte.tv nfb.ca yandex.com wikisource.org'.split(' '));
+// 按访问域名判断中国大陆能否直接打开：命中受限域名标 VPN，其余标直连。
+const vpnHosts='chatgpt.com openai.com claude.ai claude.com google.com youtube.com withgoogle.com googleusercontent.com meta.ai grok.com poe.com huggingface.co midjourney.com perplexity.ai character.ai rutracker.org flibusta.is rezka.ag mangadex.org tubitv.com yandex.com wikisource.org'.split(' ');
 function networkMode(t){
  if(t.url.startsWith('gina-games/')||t.url.startsWith('#'))return 'direct';
- let host;try{host=new URL(t.url,location.href).hostname}catch{return 'try'}
- if([...vpnHosts].some(h=>host===h||host.endsWith('.'+h)))return 'vpn';
- if(host==='bilibili.com'||host.endsWith('.bilibili.com'))return 'direct';
- return 'try';
+ let host;try{host=new URL(t.url,location.href).hostname}catch{return 'direct'}
+ return vpnHosts.some(h=>host===h||host.endsWith('.'+h))?'vpn':'direct';
 }
-const netLabel={direct:'直连',try:'先试直连',vpn:'可能需 VPN'};
+const netLabel={direct:'直连',vpn:'需 VPN'};
 function networkBadge(t){
  const m=networkMode(t);
- return `<span class="net ${m}" title="中国大陆网络访问参考，实际以当地网络及平台地区政策为准">${netLabel[m]}</span>`;
+ return `<span class="net ${m}" title="中国大陆能否直接打开：直连=可直接访问，需 VPN=通常无法直接访问">${netLabel[m]}</span>`;
 }
 let active='all',shown=[],timer,locked=false;
 function message(s){const el=$('#toast');el.hidden=false;el.textContent=s;clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,2400)}

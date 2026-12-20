@@ -23,8 +23,9 @@
 
 ## 2026-12-20 · 访问方式更新
 
-- app.js 的 `networkMode(t)` 与 `networkBadge(t)` 给每张纸签和详情弹窗链接标注「直连 / 先试直连 / 可能需 VPN」。判定按访问域名：Google、YouTube、俄语受限站及维基文库等列入 vpn 名单，站内与哔哩哔哩为直连，其余海外站先试直连。没有逐条大陆多运营商实测，地区、登录与线路差异仍可能适用；页脚同步说明这是参考值。
-- 卡片与详情链接改用 `target="_blank" rel="noopener noreferrer"` 在新窗口打开，站内专题 FreshJoy 仍在当前页弹分类对话框。style.css 的 `.net` 定义角标配色，兼容五种主题，`.links a .net` 去掉弹窗内多余间距。index.html 的资源版本参数升到 `?v=4` 以刷新缓存。
+- app.js 的 `networkMode(t)` 与 `networkBadge(t)` 给每张纸签和详情弹窗链接标注能否在中国大陆直接打开，只有两档：直连=可直接打开，需 VPN=通常无法直接访问。判定按访问域名的 `vpnHosts` 名单（Google、YouTube、俄语受限站、维基文库、Tubi、MangaDex 等），命中标 VPN，其余标直连。没有逐条大陆多运营商实测，地区、登录与线路差异仍可能适用；页脚同步说明。
+- 卡片与详情链接改用 `target="_blank" rel="noopener noreferrer"` 在新窗口打开，站内专题 FreshJoy 仍在当前页弹分类对话框。style.css 的 `.net` 定义角标配色，兼容五种主题，`.links a .net` 去掉弹窗内多余间距。index.html 的资源版本参数升到 `?v=5` 以刷新缓存。
+- 当日由三档简化为两档，移除先试直连；ARTE、加拿大国家电影局等实际可直连的站点从 VPN 名单移出。
 
 ## 修改指南
 

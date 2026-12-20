@@ -103,8 +103,6 @@ dialog p{font-size:15px;line-height:1.65;color:var(--text)}
 .net:before{content:"";width:6px;height:6px;border-radius:50%;background:#25a778}
 .net.vpn{color:#62449c;background:#f2ebff;border-color:#d5c4fc}
 .net.vpn:before{background:#9266e1}
-.net.try{color:#83500d;background:#fff4d7;border-color:#f1d592}
-.net.try:before{background:#d79320}
 .links a .net{margin:0}
 @media(max-width:374px){.net{padding:2px 5px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
